@@ -50,10 +50,10 @@
   "stiwta.configuration.bombDrag": "Bomb air drag",
   "stiwta.configuration.topSpeed": "Top speed",
   "stiwta.configuration.afterburnerTopSpeed": "Afterburner top speed",
-  "stiwta.configuration.stallingSpeed": "Stall speed",
+  "stiwta.configuration.stallSpeedKmh": "Stall speed (km/h)",
   "stiwta.configuration.crashes": "Crashes",
-  "stiwta.configuration.crashExplosionPower": "Crash explosion size",
-  "stiwta.configuration.crashBreaksBlocks": "Crashes break blocks",
+  "stiwta.configuration.crashPower": "Crash explosion size",
+  "stiwta.configuration.crashDamagesBlocks": "Crashes break blocks",
   "stiwta.configuration.ejectionSlowFalling": "Slow Falling on ejection",
   "stiwta.configuration.thirdPersonOnBoard": "Third person when boarding",
   "stiwta.configuration.cameraDistance": "Camera distance",
@@ -71,5 +71,8 @@
   "stiwta.configuration.section.atombomb.common.toml": "Explosion settings",
   "stiwta.configuration.section.atombomb.common.toml.title": "Explosion settings",
   "stiwta.configuration.section.atombomb.client.toml": "Explosion effects",
-  "stiwta.configuration.section.atombomb.client.toml.title": "Explosion effects"
+  "stiwta.configuration.section.atombomb.client.toml.title": "Explosion effects",
+  "stiwta.configuration.steeringSpeedKmh": "Hard to steer below (km/h)",
+  "subtitles.stiwta.engine": "Jet engine",
+  "subtitles.stiwta.afterburner": "Afterburner"
 }

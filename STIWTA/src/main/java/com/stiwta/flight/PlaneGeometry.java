@@ -24,6 +24,10 @@ public final class PlaneGeometry {
     public static final double WINGTIP_UP = 24.4 / 16;
     public static final double WINGTIP_FORWARD = -60.0 / 16;
 
+    /** Tip of the nose cone, without the thin probe in front of it. */
+    public static final double NOSE_UP = 36.0 / 16;
+    public static final double NOSE_FORWARD = 86.0 / 16;
+
     private PlaneGeometry() {
     }
 

@@ -26,6 +26,7 @@ public class StiwtaClient {
         modBus.addListener(StiwtaClient::registerHud);
 
         NeoForge.EVENT_BUS.addListener(ClientEvents::beforeTick);
+        NeoForge.EVENT_BUS.addListener(EngineSounds::afterTick);
         NeoForge.EVENT_BUS.addListener(ClientEvents::cameraDistance);
         // first, so that the explosion's camera shake is added on top instead of being overwritten
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ClientEvents::cameraAngles);

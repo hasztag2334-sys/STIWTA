@@ -9,6 +9,7 @@ import com.stiwta.network.ControlPayload;
 import com.stiwta.nuke.Nuke;
 import com.stiwta.registry.ModEntities;
 import com.stiwta.registry.ModItems;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -30,9 +31,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -191,7 +195,12 @@ public class Mig21Entity extends InterpolatedEntity implements GeoEntity {
         return entityData.get(BOMB_LOADED);
     }
 
-    /** Near or in a stall: wingtip trails and the stall warning. */
+    /** Someone is in the seat, or the engine has not spooled down yet. */
+    public boolean isEngineRunning() {
+        return isVehicle() || getThrottle() > 0.01f || isAirborne();
+    }
+
+    /** Stalled: wingtip trails and the stall warning. */
     public boolean isStalled() {
         return isAirborne() && (stateLoaded ? state.limited : entityData.get(TRAILS));
     }
@@ -312,41 +321,46 @@ public class Mig21Entity extends InterpolatedEntity implements GeoEntity {
         FlightModel.step(state, piloted ? input : FlightModel.Input.NONE, new FlightModel.Params(
                 StiwtaConfig.SERVER.topSpeed.get(),
                 StiwtaConfig.SERVER.afterburnerTopSpeed.get(),
-                StiwtaConfig.SERVER.stallingSpeed.get()));
+                StiwtaConfig.SERVER.stallSpeedKmh.get() / 72,
+                StiwtaConfig.SERVER.steeringSpeedKmh.get() / 72));
         setYRot(state.yaw);
         setXRot(state.pitch);
 
         double speed = state.speed;
         double climb = state.vy;
         setDeltaMovement(state.vx, state.vy, state.vz);
+        boolean fast = speed > FlightModel.CRASH_SPEED;
+        boolean crashed = fast && hitsEntity(getDeltaMovement()); // looked up along the way, before moving
+        Vec3 before = position();
         move(MoverType.SELF, getDeltaMovement());
 
         boolean nowOnGround = onGround();
-        boolean crashed = false;
         // short hops off a bump or a ledge while taxiing are not landings
-        if (!wasOnGround && nowOnGround && (airTicks > 10 || speed > 0.5)) {
-            crashed = FlightModel.crashesOnTouchdown(state, climb, speed);
+        if (!wasOnGround && nowOnGround && (airTicks > 10 || climb < -0.6)) {
+            crashed |= FlightModel.crashesOnTouchdown(state, climb, speed);
         }
         if (horizontalCollision) {
-            crashed |= speed > 0.6;
+            crashed |= fast;
             state.speed = Math.min(state.speed, 0.1);
         }
-        if (verticalCollision && !nowOnGround && climb > 0.3) {
-            crashed = true;
+        if (verticalCollision && !nowOnGround && climb > 0) {
+            crashed |= fast; // flew up into something
         }
         if (isInWater()) {
-            crashed |= speed > 0.6;
+            crashed |= fast;
             state.speed *= 0.9;
         }
+        crashed |= fast && clipsBlock(position().subtract(before));
         state.onGround = nowOnGround;
         airTicks = nowOnGround ? 0 : airTicks + 1;
 
         if (crashed && StiwtaConfig.SERVER.crashes.get()) {
             if (level().isClientSide) {
                 crashReported = true;
-                PacketDistributor.sendToServer(new ActionPayload(getId(), ActionPayload.CRASH));
+                PacketDistributor.sendToServer(new ActionPayload(getId(), ActionPayload.CRASH,
+                        getX(), getY(), getZ()));
             } else {
-                crash();
+                crash(position());
             }
             return;
         }
@@ -371,6 +385,41 @@ public class Mig21Entity extends InterpolatedEntity implements GeoEntity {
             entityData.set(AIRBORNE, !state.onGround);
             entityData.set(CONTROLS, NEUTRAL_CONTROLS);
         }
+    }
+
+    /** Mobs, players, boats and other things that do not stop the plane by themselves. */
+    private boolean hitsEntity(Vec3 motion) {
+        AABB box = getBoundingBox();
+        Vec3 from = box.getCenter();
+        Vec3 to = from.add(motion);
+        return !level().getEntities(this, box.expandTowards(motion), other -> {
+            if (!other.isPickable() || other.isSpectator() || other.getRootVehicle() == this) {
+                return false;
+            }
+            AABB reach = other.getBoundingBox().inflate(box.getXsize() / 2, box.getYsize() / 2, box.getZsize() / 2);
+            return reach.contains(from) || reach.clip(from, to).isPresent();
+        }).isEmpty();
+    }
+
+    /** The nose and wingtips reach far outside the hitbox, so they are traced against blocks. */
+    private boolean clipsBlock(Vec3 moved) {
+        Vec3 middle = position().add(0, getBbHeight() / 2, 0);
+        for (Vec3 point : new Vec3[]{
+                worldPoint(0, PlaneGeometry.NOSE_UP, PlaneGeometry.NOSE_FORWARD),
+                worldPoint(PlaneGeometry.WINGTIP_LEFT, PlaneGeometry.WINGTIP_UP, PlaneGeometry.WINGTIP_FORWARD),
+                worldPoint(-PlaneGeometry.WINGTIP_LEFT, PlaneGeometry.WINGTIP_UP, PlaneGeometry.WINGTIP_FORWARD)}) {
+            if (hitsSide(middle, point) || hitsSide(point.subtract(moved), point)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Tops of blocks do not count: touching the ground from above is judged as a landing. */
+    private boolean hitsSide(Vec3 from, Vec3 to) {
+        BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this));
+        return hit.getType() != HitResult.Type.MISS && hit.getDirection() != Direction.UP;
     }
 
     /** Server side: the state reported by the pilot's client. */
@@ -640,18 +689,21 @@ public class Mig21Entity extends InterpolatedEntity implements GeoEntity {
         return true;
     }
 
-    /** Server side. A crash destroys the plane and any bomb on it, without a nuclear detonation. */
-    public void crash() {
+    /**
+     * Server side. A crash destroys the plane and any bomb on it, without a nuclear detonation.
+     * The pilot's client is a tick ahead of the server, so it says where the impact was.
+     */
+    public void crash(Vec3 reported) {
         if (level().isClientSide || isRemoved()) {
             return;
         }
         crashing = true;
-        Vec3 at = position();
+        Vec3 at = reported.distanceToSqr(position()) < 48 * 48 ? reported : position(); // also false for NaN
         ejectPassengers();
         discard();
-        float power = StiwtaConfig.SERVER.crashExplosionPower.get().floatValue();
+        float power = StiwtaConfig.SERVER.crashPower.get().floatValue();
         if (power > 0) {
-            level().explode(null, at.x, at.y + 1, at.z, power, StiwtaConfig.SERVER.crashBreaksBlocks.get()
+            level().explode(null, at.x, at.y + 1, at.z, power, StiwtaConfig.SERVER.crashDamagesBlocks.get()
                     ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
         }
     }
@@ -670,7 +722,8 @@ public class Mig21Entity extends InterpolatedEntity implements GeoEntity {
 
     @Override
     public float maxUpStep() {
-        return 1.0f;
+        // taxiing climbs a whole block, but at speed a ledge is something you hit
+        return getAirspeed() > FlightModel.CRASH_SPEED ? 0.6f : 1.0f;
     }
 
     @Override

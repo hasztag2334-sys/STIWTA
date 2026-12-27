@@ -37,7 +37,7 @@ On a server, players need STIWTA and GeckoLib too.
 
 1. Take the plane and bomb from the **STIWTA** creative tab (`/give @s stiwta:mig21`, `/give @s stiwta:rn24`).
 2. Right-click the top of a block with the MiG-21 to place it. The nose points where you look. The plane is
-   about 15 m long, so pick a flat strip, roughly 60 blocks or more.
+   about 15 m long and needs a flat strip: about 200 blocks, or about 70 with the afterburner.
 3. To arm it, right-click the parked plane while holding the bomb. One bomb per load.
 4. Right-click to board. Shift gets out (in mid-air you get Slow Falling).
 
@@ -57,19 +57,19 @@ All keys can be changed under Options, Controls, "STIWTA flight".
 **Turning:** pitch, roll and rudder work around the plane's own axes. Roll into a bank, then pull with the Up
 arrow to turn. Banked 90 degrees the pull is all turn, at 45 degrees you turn and climb, upside down you go down.
 
-**Handling:** the plane has momentum. Hard turns and climbs cost speed, dives give it back. The controls are
-weak when slow, and at high speed a G limit makes turns wide, so slow down to turn tighter.
+**Handling:** the plane has momentum. Hard turns and climbs cost speed, dives give it back. **Below 200 km/h it
+is very hard to steer.** At high speed a G limit makes turns wide.
 
-**Stall:** white trails from the wingtips and STALL on the HUD mean you are near it (below about 90 km/h, or
-pulling far too hard). In a stall the nose drops: let go, add power, let it dive, then pull out gently.
+**Stall:** below 160 km/h the nose drops, the wingtips leave white trails and the HUD shows STALL. Add power and
+let it dive; control returns above 200 km/h. Recovery takes about 120 blocks of height.
 
-**Take off:** full throttle, and above about 85 km/h hold the Up arrow. Then retract the gear (G).
+**Take off:** full throttle, and above about 185 km/h hold the Up arrow. Then retract the gear (G).
 
-**Land:** gear down, throttle at 0 to 15% (V for air brakes if still fast), then tap the Down arrow once or twice
-for a shallow descent and leave the stick alone, wings level. Once down, hold S to stop. Start early: from 40
-blocks up, the approach is 400 to 900 blocks long.
+**Land:** gear down, throttle at 35 to 50%, tap the Down arrow once and leave the stick alone, wings level. Touch
+down at 170 to 230 km/h, then cut the throttle and hold S. From 30 blocks up the approach is about 650 blocks.
 
-**You will crash** if you land with the gear up, come down too steeply or too banked, or hit something fast.
+**Crashes:** above 50 km/h, hitting a block, mob, player or water blows the plane up like TNT, breaking blocks.
+So do a landing with the gear up, too steep or too banked, and taxiing into a one-block ledge.
 
 **Bombing:** the bomb keeps your speed, so it stays nearly under you as it falls. To get away from the
 explosion, drop from at least 400 blocks above the ground at full afterburner and keep flying straight. You will
@@ -84,18 +84,22 @@ still be set on fire for a few seconds. Lower drops will probably kill you.
 | `dropPermissionLevel` | 2 | Who may drop: 0 everyone, 2 operators |
 | `allowedPlayers` | empty | Names that may drop without that level |
 | `bombDrag` | 0.01 | Higher leaves the bomb further behind the plane |
-| `topSpeed`, `afterburnerTopSpeed`, `stallingSpeed` | 5.0, 8.0, 1.0 | Blocks per tick (1.0 = 72 km/h) |
-| `crashes`, `crashExplosionPower`, `crashBreaksBlocks` | true, 3, false | Crash behaviour |
+| `topSpeed`, `afterburnerTopSpeed` | 5.0, 8.0 | Blocks per tick (1.0 = 72 km/h) |
+| `stallSpeedKmh`, `steeringSpeedKmh` | 160, 200 | Nose drop below the first, hard to steer below the second |
+| `crashes`, `crashPower`, `crashDamagesBlocks` | true, 4, true | Crash behaviour (TNT is power 4) |
 | `ejectionSlowFalling` | true | Slow Falling when leaving in mid-air |
 
-These three speed settings have new names, so an old config file gets the new defaults by itself. The old
-`maxSpeed`, `afterburnerSpeed` and `stallSpeed` entries are no longer used. The pitch keys have new internal
-names too, so both reset to the new defaults; rebind them if you had changed them.
+Settings that changed have new names, so an old config file gets the new defaults by itself.
 
 The owner of a single-player or LAN world can always drop bombs. In single-player, cheats do **not** need to
-be on: the command is run with server permissions.
+be on.
 
 `config/stiwta-client.toml` has the camera distance, the automatic third-person view, camera roll and HUD.
+
+## Sounds
+
+`sounds/engine.ogg` plays while the engine runs and `sounds/afterburner.ogg` while the afterburner is on, both
+made from your MP3 files as mono loops.
 
 ## The explosion
 
@@ -112,7 +116,7 @@ or set `damageEntities` to false.
 
 The flight physics is plain Java and was tested outside the game, including banked pulls, loops, stalls,
 take-off and landing. The new camera, rider pose, wingtip trails and networking have not been run in game.
-The explosion code and its effects were not run here.
+The explosion code, its effects and the sounds were not run here.
 
 ## Known limits
 

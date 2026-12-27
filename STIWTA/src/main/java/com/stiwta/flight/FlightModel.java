@@ -19,6 +19,13 @@ public final class FlightModel {
     public static final double HARD_SPEED_LIMIT = 10;
     /** Take-off needs this multiple of the stall speed. */
     public static final double ROTATE_FACTOR = 1.15;
+    /** Hitting anything faster than this (50 km/h) wrecks the plane. */
+    public static final double CRASH_SPEED = 50 / 72.0;
+
+    /** Share of the normal control rates left below the steering speed. */
+    private static final double SLOW_AUTHORITY = 0.12;
+    /** Full control and lift return over this much speed above the steering speed. */
+    private static final double AUTHORITY_RAMP = 0.5;
 
     private static final double MILITARY_THRUST = 0.025;
     private static final double INDUCED_DRAG = 0.035;
@@ -48,7 +55,7 @@ public final class FlightModel {
         public static final Input NONE = new Input(0, 0, 0, 0);
     }
 
-    public record Params(double maxSpeed, double afterburnerSpeed, double stallSpeed) {
+    public record Params(double maxSpeed, double afterburnerSpeed, double stallSpeed, double steeringSpeed) {
     }
 
     private FlightModel() {
@@ -123,9 +130,8 @@ public final class FlightModel {
         velocity = carried > 1e-6 ? scale(velocity, s.speed / carried) : scale(attitude.forward, s.speed);
         double speed = s.speed;
 
-        // controls: weak when slow, limited by the G load when fast
-        double corner = p.stallSpeed() * Math.sqrt(MAX_G);
-        double authority = clamp(speed / corner, 0.2, 1);
+        // controls: very weak below the steering speed, limited by the G load when fast
+        double authority = authority(speed, p);
         double gLimited = Math.toDegrees(MAX_G * GRAVITY / Math.max(speed, 0.1));
         double pitchTarget = in.pitch() * Math.min(PITCH_RATE * authority, gLimited * 1.1);
         double rollTarget = in.roll() * ROLL_RATE * authority;
@@ -143,8 +149,9 @@ public final class FlightModel {
         double attack = Math.acos(clamp(dot(direction, attitude.forward), -1, 1));
         double attackDegrees = Math.toDegrees(attack);
 
-        // lift: grows with the square of the speed, up to the G limit, and fades at high angle of attack
-        double capacity = GRAVITY * Math.min(MAX_G, (speed / p.stallSpeed()) * (speed / p.stallSpeed()));
+        // lift: too little below the stall speed, barely enough to turn below the steering speed,
+        // then quickly up to the G limit. It fades at high angle of attack.
+        double capacity = GRAVITY * liftLimit(speed, p);
         if (attackDegrees > 20) {
             capacity *= Math.max(0.3, 1 - (attackDegrees - 20) / 40);
         }
@@ -185,7 +192,7 @@ public final class FlightModel {
         }
         if (speed < p.stallSpeed()) {
             double missing = 1 - speed / p.stallSpeed();
-            attitude.turnTowards(new double[]{0, -1, 0}, 0.04 * missing);
+            attitude.turnTowards(new double[]{0, -1, 0}, 0.015 + 0.05 * missing); // the nose goes down
         }
 
         float[] angles = attitude.angles();
@@ -199,7 +206,7 @@ public final class FlightModel {
         s.vy = velocity[1];
         s.vz = velocity[2];
         s.speed = after;
-        s.limited = after < p.stallSpeed() * 1.25 || attackDegrees > 22;
+        s.limited = after < p.stallSpeed();
     }
 
     /** Whether touching the ground in this attitude wrecks the plane. */
@@ -208,7 +215,26 @@ public final class FlightModel {
                 && verticalSpeed > -0.6
                 && Math.abs(wrap(s.roll)) <= 25
                 && s.pitch >= -25 && s.pitch <= 12;
-        return !goodLanding && (speed > 0.35 || verticalSpeed < -0.6);
+        return !goodLanding && speed > CRASH_SPEED;
+    }
+
+    /** 1 is full control. */
+    static double authority(double speed, Params p) {
+        double above = (speed - p.steeringSpeed()) / AUTHORITY_RAMP;
+        return clamp(SLOW_AUTHORITY + (1 - SLOW_AUTHORITY) * above, SLOW_AUTHORITY, 1);
+    }
+
+    /** The most the wings can pull, in G. */
+    static double liftLimit(double speed, Params p) {
+        double stall = p.stallSpeed();
+        double steering = Math.max(p.steeringSpeed(), stall + 0.1);
+        if (speed < stall) {
+            return speed / stall * (speed / stall);
+        }
+        if (speed < steering) {
+            return 1 + 0.3 * (speed - stall) / (steering - stall);
+        }
+        return Math.min(MAX_G, 1.3 + 3 * (speed - steering));
     }
 
     private static double clamp(double v, double min, double max) {

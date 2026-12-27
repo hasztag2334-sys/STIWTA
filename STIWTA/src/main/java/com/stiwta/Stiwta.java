@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.stiwta.network.ModNetwork;
 import com.stiwta.registry.ModEntities;
 import com.stiwta.registry.ModItems;
+import com.stiwta.registry.ModSounds;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -21,6 +22,7 @@ public class Stiwta {
         ModEntities.ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModItems.TABS.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
         modBus.addListener(ModNetwork::register);
         NukeExplosion.init(modBus, container);
         container.registerConfig(ModConfig.Type.SERVER, StiwtaConfig.SERVER_SPEC);

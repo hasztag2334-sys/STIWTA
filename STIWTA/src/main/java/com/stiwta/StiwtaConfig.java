@@ -29,10 +29,11 @@ public final class StiwtaConfig {
         public final ModConfigSpec.DoubleValue bombDrag;
         public final ModConfigSpec.DoubleValue topSpeed;
         public final ModConfigSpec.DoubleValue afterburnerTopSpeed;
-        public final ModConfigSpec.DoubleValue stallingSpeed;
+        public final ModConfigSpec.DoubleValue stallSpeedKmh;
+        public final ModConfigSpec.DoubleValue steeringSpeedKmh;
         public final ModConfigSpec.BooleanValue crashes;
-        public final ModConfigSpec.DoubleValue crashExplosionPower;
-        public final ModConfigSpec.BooleanValue crashBreaksBlocks;
+        public final ModConfigSpec.DoubleValue crashPower;
+        public final ModConfigSpec.BooleanValue crashDamagesBlocks;
         public final ModConfigSpec.BooleanValue ejectionSlowFalling;
 
         private Server(ModConfigSpec.Builder builder) {
@@ -53,14 +54,16 @@ public final class StiwtaConfig {
                     .defineInRange("topSpeed", 5.0, 1.0, 8.0);
             afterburnerTopSpeed = builder.comment("Top speed with afterburner, blocks per tick")
                     .defineInRange("afterburnerTopSpeed", 8.0, 1.0, 9.5);
-            stallingSpeed = builder.comment("Below this speed the plane stalls, blocks per tick")
-                    .defineInRange("stallingSpeed", 1.0, 0.3, 2.0);
-            crashes = builder.comment("Hard landings and collisions destroy the plane")
+            stallSpeedKmh = builder.comment("Below this speed, in km/h, the nose drops and the wingtips leave trails")
+                    .defineInRange("stallSpeedKmh", 160.0, 60.0, 260.0);
+            steeringSpeedKmh = builder.comment("Below this speed, in km/h, the plane is very hard to steer")
+                    .defineInRange("steeringSpeedKmh", 200.0, 60.0, 320.0);
+            crashes = builder.comment("Bad landings and hitting anything above 50 km/h destroy the plane")
                     .define("crashes", true);
-            crashExplosionPower = builder.comment("Size of the explosion in a crash, 0 for none")
-                    .defineInRange("crashExplosionPower", 3.0, 0.0, 20.0);
-            crashBreaksBlocks = builder.comment("Whether the crash explosion breaks blocks")
-                    .define("crashBreaksBlocks", false);
+            crashPower = builder.comment("Size of the explosion in a crash (TNT is 4), 0 for none")
+                    .defineInRange("crashPower", 4.0, 0.0, 20.0);
+            crashDamagesBlocks = builder.comment("Whether the crash explosion breaks blocks, like TNT")
+                    .define("crashDamagesBlocks", true);
             ejectionSlowFalling = builder.comment("Give Slow Falling to a pilot who leaves the plane in mid-air")
                     .define("ejectionSlowFalling", true);
             builder.pop();

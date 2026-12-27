@@ -1,0 +1,10 @@
+{
+  "engine": {
+    "subtitle": "subtitles.stiwta.engine",
+    "sounds": [{"name": "stiwta:engine", "attenuation_distance": 96}]
+  },
+  "afterburner": {
+    "subtitle": "subtitles.stiwta.afterburner",
+    "sounds": [{"name": "stiwta:afterburner", "attenuation_distance": 176}]
+  }
+}

@@ -54,7 +54,8 @@ public final class ClientEvents {
             plane.toggleAfterburner();
         }
         while (Keys.BOMB.consumeClick()) {
-            PacketDistributor.sendToServer(new ActionPayload(plane.getId(), ActionPayload.DROP_BOMB));
+            PacketDistributor.sendToServer(new ActionPayload(plane.getId(), ActionPayload.DROP_BOMB,
+                    plane.getX(), plane.getY(), plane.getZ()));
         }
     }
 

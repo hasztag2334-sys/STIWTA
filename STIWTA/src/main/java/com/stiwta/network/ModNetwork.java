@@ -4,6 +4,7 @@ import com.stiwta.StiwtaConfig;
 import com.stiwta.entity.Mig21Entity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -13,7 +14,7 @@ public final class ModNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToServer(ControlPayload.TYPE, ControlPayload.CODEC, ModNetwork::handleControl);
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, ModNetwork::handleAction);
     }
@@ -36,7 +37,7 @@ public final class ModNetwork {
             if (payload.action() == ActionPayload.DROP_BOMB) {
                 plane.releaseBomb(pilot);
             } else if (payload.action() == ActionPayload.CRASH && StiwtaConfig.SERVER.crashes.get()) {
-                plane.crash();
+                plane.crash(new Vec3(payload.x(), payload.y(), payload.z()));
             }
         });
     }
